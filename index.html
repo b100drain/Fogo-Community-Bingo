@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Fogochain Community Bingo — Check & Download</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0b10; --panel:#12121a; --muted:#9aa0aa; --edge:#232333;
+    --brand1:#f97316; --brand2:#7c3aed;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    background: radial-gradient(1200px 700px at 10% -10%, #2a1a47 0%, transparent 65%),
+                radial-gradient(1000px 700px at 120% 10%, #3b1717 0%, transparent 65%), var(--bg);
+    color:#eef0f6;
+  }
+  .wrap{max-width:1100px;margin:0 auto;padding:24px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+  .title{
+    font-weight:800; font-size:clamp(22px,3.2vw,36px);
+    background:linear-gradient(90deg,var(--brand1),#ff4fb8,var(--brand2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); font-size:13px; margin-top:6px}
+  .panel{
+    background:linear-gradient(145deg,#141420,#0e0e16);
+    border:1px solid var(--edge);
+    border-radius:16px; padding:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  }
+  .btn{border:1px solid #2b2b36; background:#191924; color:#e8eaf2; padding:10px 14px; border-radius:12px; font-weight:700; cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg,var(--brand1),#ff4fb8); color:#fff; border:none}
+  .btn.warn{background:#231915; border-color:#3a2720; color:#ffd4be}
+  .btn.active{outline:2px solid #915cff66}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .label{font-size:12px;color:var(--muted)}
+  .slider{accent-color:var(--brand1)}
+  .stage{
+    position:relative; margin:18px auto; max-width:100%;
+    border-radius:22px; overflow:hidden;
+    border:1px solid var(--edge); background:#0f0f16;
+    box-shadow:0 20px 50px rgba(0,0,0,.35);
+  }
+  .board{
+    position:relative; display:inline-block; line-height:0; user-select:none;
+  }
+  #bingoImage{max-width:100%; height:auto; display:block}
+  .check{
+    position:absolute; transform:translate(-50%,-50%);
+    pointer-events:auto; cursor:grab; user-select:none;
+  }
+  .footer{
+    display:flex; align-items:center; justify-content:space-between;
+    margin:12px 0 24px; font-size:12px; color:var(--muted);
+  }
+  .credit{
+    position:fixed; right:14px; bottom:10px; font-size:12px; color:#b7b9c3;
+    background:#11131a; border:1px solid #232333; padding:6px 10px; border-radius:10px;
+    box-shadow:0 8px 18px rgba(0,0,0,.35);
+  }
+  .status{font-size:12px; color:#9aa0aa; margin-left:8px}
+  .status.error{color:#ffb4b4}
+  .status.ok{color:#8ef7c1}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="title">Fogochain Community Bingo</div>
+        <div class="sub">Click to place Check mark, reset if needed. Download and Flex your Bingo on X.</div>
+        <div id="status" class="status">Loading bingo image…</div>
+      </div>
+      <div class="row">
+        <button id="download" class="btn primary">📥 Download PNG</button>
+      </div>
+    </header>
+
+    <div class="panel">
+      <button id="modeAdd" class="btn active">✅ Add Check Mark</button>
+      <button id="modeRemove" class="btn">🗑️ Remove Check Mark</button>
+      <button id="reset" class="btn warn">♻️ Reset</button>
+
+      <div class="row">
+        <span class="label">Check Mark Size</span>
+        <input id="size" class="slider" type="range" min="16" max="160" step="2" value="80">
+        <span id="sizeVal" class="label">80px</span>
+      </div>
+
+      <div class="row">
+        <span class="label">Opacity</span>
+        <input id="opacity" class="slider" type="range" min="0.3" max="1" step="0.05" value="1">
+        <span id="opacityVal" class="label">100%</span>
+      </div>
+    </div>
+
+    <div class="stage" id="capture">
+      <div id="board" class="board">
+        <img id="bingoImage" alt="Fogochain Community Bingo">
+        <!-- check marks get injected here -->
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>Stay Fogolized 🔥</div>
+      <div></div>
+    </div>
+  </div>
+
+  <div class="credit">Developed by Blood Rain</div>
+
+  <!-- html2canvas for image export -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    // ====== CONFIG: your preloaded assets ======
+    const BINGO_SRC = "bingo.png"; // your board image (exact filename, same folder)
+    const CHECK_SRC = "tick.png";  // your check mark PNG (exact filename, same folder)
+    // ===========================================
+
+    const board  = document.getElementById('board');
+    const img    = document.getElementById('bingoImage');
+    const status = document.getElementById('status');
+
+    const modeAddBtn = document.getElementById('modeAdd');
+    const modeRemBtn = document.getElementById('modeRemove');
+    const resetBtn   = document.getElementById('reset');
+    const dlBtn      = document.getElementById('download');
+    const sizeRange  = document.getElementById('size');
+    const sizeVal    = document.getElementById('sizeVal');
+    const opacityRange = document.getElementById('opacity');
+    const opacityVal   = document.getElementById('opacityVal');
+
+    let mode = 'add'; // 'add' | 'remove'
+    let dragEl = null;
+
+    // preload bingo image (with error display)
+    img.onload = () => {
+      board.style.width  = img.width + 'px';
+      board.style.height = img.height + 'px';
+      status.textContent = "Bingo image loaded ✅";
+      status.classList.remove('error'); status.classList.add('ok');
+    };
+    img.onerror = () => {
+      status.textContent = "Error: bingo.png not found (place it next to index.html, exact name).";
+      status.classList.add('error');
+    };
+    img.src = BINGO_SRC + "?v=" + Date.now(); // cache-bust
+
+    // pre-test tick asset
+    const tickProbe = new Image();
+    tickProbe.onerror = () => {
+      console.warn("tick.png not found. Put it next to index.html with exact name.");
+      // Show inline status, but don’t block usage (user will see no checks if missing)
+    };
+    tickProbe.src = CHECK_SRC + "?v=" + Date.now();
+
+    // mode toggles
+    function setMode(next){
+      mode = next;
+      modeAddBtn.classList.toggle('active', mode==='add');
+      modeRemBtn.classList.toggle('active', mode==='remove');
+    }
+    modeAddBtn.onclick = () => setMode('add');
+    modeRemBtn.onclick = () => setMode('remove');
+
+    // click to add/remove
+    board.addEventListener('click', (e) => {
+      if (!img.complete) return; // need board loaded
+      const rect = board.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const clickedCheck = e.target.closest('.check');
+
+      if (mode === 'remove' && clickedCheck) {
+        clickedCheck.remove();
+        return;
+      }
+
+      if (mode === 'add' && e.target === img) {
+        placeCheck(x, y);
+      }
+    });
+
+    // place a check mark
+    function placeCheck(x, y) {
+      const c = document.createElement('img');
+      c.src = CHECK_SRC;
+      c.className = 'check';
+      c.style.left = x + 'px';
+      c.style.top  = y + 'px';
+      c.style.width = sizeRange.value + 'px';
+      c.style.opacity = opacityRange.value;
+      c.alt = "check";
+      c.title = "Drag to move • Remove mode to delete";
+
+      // drag
+      c.addEventListener('mousedown', () => {
+        dragEl = c;
+        document.body.style.userSelect='none';
+      });
+      board.appendChild(c);
+    }
+
+    // drag move
+    window.addEventListener('mousemove', (e)=>{
+      if(!dragEl) return;
+      const rect = board.getBoundingClientRect();
+      dragEl.style.left = (e.clientX - rect.left) + 'px';
+      dragEl.style.top  = (e.clientY - rect.top) + 'px';
+    });
+    window.addEventListener('mouseup', ()=>{ dragEl=null; document.body.style.userSelect=''; });
+
+    // size + opacity live updates
+    sizeRange.addEventListener('input', () => {
+      sizeVal.textContent = sizeRange.value + 'px';
+      board.querySelectorAll('.check').forEach(el => el.style.width = sizeRange.value + 'px');
+    });
+    opacityRange.addEventListener('input', () => {
+      opacityVal.textContent = Math.round(opacityRange.value * 100) + '%';
+      board.querySelectorAll('.check').forEach(el => el.style.opacity = opacityRange.value);
+    });
+
+    // reset
+    resetBtn.addEventListener('click', () => {
+      board.querySelectorAll('.check').forEach(el => el.remove());
+    });
+
+    // download
+    dlBtn.addEventListener('click', async () => {
+      if (!img.complete) {
+        alert("Bingo image still loading. Try again in a second.");
+        return;
+      }
+      const stage = document.getElementById('capture');
+      try {
+        const canvas = await html2canvas(stage, {
+          backgroundColor:'#0b0b10',
+          scale: 2,
+          useCORS: true
+        });
+        const link = document.createElement('a');
+        link.download = `fogochain-bingo-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (err) {
+        alert('Download failed. If you opened this file directly, run a local server:\n\npython3 -m http.server 8000');
+        console.error(err);
+      }
+    });
+  </script>
+</body>
+</html>
